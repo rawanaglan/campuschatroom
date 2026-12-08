@@ -247,6 +247,13 @@ function removeFromOutbox(clientId) {
   saveOutbox();
 }
 
+$('#input').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    $('#send-form').requestSubmit();
+  }
+});
+
 $('#send-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const content = $('#input').value;
