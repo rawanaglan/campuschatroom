@@ -358,7 +358,6 @@
         <div class="crest">CC</div>
         <div>
           <h1>Campus Chat Room - Live Server Stats</h1>
-          <p>CSEN 503 &bull; Campus Network &amp; Protocol Monitor</p>
         </div>
       </div>
       <div class="status-pill">
@@ -485,7 +484,7 @@
 
         setMetric('active-connections', data.active_connections);
         document.getElementById('conn-detail').textContent =
-          `WS: ${data.active_ws_connections} | HTTP: ${data.active_http_pollers}`;
+          `WS: ${data.active_ws_users} (${data.active_ws_connections} sockets) | HTTP: ${data.active_http_pollers}`;
         setMetric('active-users', data.active_users);
         document.getElementById('peak').textContent = `Peak: ${data.peak_connections}`;
         setMetric('total-messages', data.total_messages);
