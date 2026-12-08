@@ -69,6 +69,14 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
                 })
                 continue
 
+            if data.get("type") == "typing":
+                await manager.broadcast(room_id, {
+                    "type": "typing",
+                    "room_id": room_id,
+                    "sender": user["username"]
+                })
+                continue
+
             client_id = data.get("client_id")
             content = data.get("content")
 
