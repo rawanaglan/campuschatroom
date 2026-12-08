@@ -16,9 +16,11 @@
 - `POST /api/login` — Authenticate and receive `{ access_token, user }`
 - `GET /api/users` — List registered users
 - `GET /api/rooms` — List rooms the authenticated user belongs to
-- `POST /api/groups` — Create a group room (3+ members)
+- `POST /api/dm` — Create or return a 1-to-1 private room (`{ username }`)
+- `POST /api/rooms` — Create a group room (`{ room_name, members }`)
 - `POST /api/messages` — Send `{ client_id, room_id, content }`
 - `GET /api/messages?room_id={id}&last_seen={cursor}&limit={n}` — Poll/sync missed messages after message ID `last_seen` (client polls every **500 ms**)
+- `GET /health` — Server health check
 - `GET /api/stats` — Live server metrics JSON
 - `GET /stats` — Live server statistics dashboard (HTML)
 - `GET /api/qr.svg` — SVG QR code for the server LAN URL
