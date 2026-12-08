@@ -40,7 +40,9 @@ campuschatroom/
 │   └── latency_test.py  # HTTP vs WS, scalability (2/5/10/20), private vs group benchmarks
 ├── bench/               # Raw benchmark JSON and summary tables
 ├── docs/
-│   ├── protocol.md      # Shared communication protocol specification
+│   ├── CSEN503_Design_Report.pdf  # Final 2-page design & evaluation report
+│   ├── protocol.md                # Shared communication protocol specification
+│   ├── report.md                  # Markdown source for the design report
 │   └── student4_report.md
 └── requirements.txt
 ```
