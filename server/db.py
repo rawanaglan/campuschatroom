@@ -586,12 +586,13 @@ def save_message(client_id, sender_id, room_id, content):
         if not membership:
             raise ValueError("Sender is not a member of this room.")
 
-        existing = connection.execute(MESSAGE_SELECT + """
-            WHERE messages.client_id = ?
-        """, (client_id,)).fetchone()
+        def stored_duplicate(row):
+            """
+            A message with this client_id is already stored: confirm it is
+            really the SAME message and report it as not newly created.
+            """
 
-        if existing:
-            existing = dict(existing)
+            existing = dict(row)
 
             # A client ID cannot be reused for a different message
             if (
@@ -606,22 +607,45 @@ def save_message(client_id, sender_id, room_id, content):
                 "created": False
             }
 
-        cursor = connection.execute("""
-            INSERT INTO messages (
+        existing = connection.execute(MESSAGE_SELECT + """
+            WHERE messages.client_id = ?
+        """, (client_id,)).fetchone()
+
+        if existing:
+            return stored_duplicate(existing)
+
+        try:
+            cursor = connection.execute("""
+                INSERT INTO messages (
+                    client_id,
+                    sender_id,
+                    room_id,
+                    content,
+                    timestamp
+                )
+                VALUES (?, ?, ?, ?, ?)
+            """, (
                 client_id,
                 sender_id,
                 room_id,
                 content,
-                timestamp
-            )
-            VALUES (?, ?, ?, ?, ?)
-        """, (
-            client_id,
-            sender_id,
-            room_id,
-            content,
-            datetime.now(timezone.utc).isoformat()
-        ))
+                datetime.now(timezone.utc).isoformat()
+            ))
+
+        except sqlite3.IntegrityError:
+            # Another request stored this same client_id between our check
+            # above and this insert. The UNIQUE constraint rejected ours, so
+            # nothing is duplicated: report the winner's row as a duplicate.
+            connection.rollback()
+
+            winner = connection.execute(MESSAGE_SELECT + """
+                WHERE messages.client_id = ?
+            """, (client_id,)).fetchone()
+
+            if winner is None:
+                raise
+
+            return stored_duplicate(winner)
 
         message_id = cursor.lastrowid
 
@@ -642,7 +666,6 @@ def save_message(client_id, sender_id, room_id, content):
 
     finally:
         connection.close()
-
 
 def get_messages(room_id, last_seen=0, limit=100):
     """

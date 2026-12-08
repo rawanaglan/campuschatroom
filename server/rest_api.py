@@ -22,6 +22,7 @@ from server.common import (
     create_access_token,
     get_current_user
 )
+from server.stats import stats
 
 
 # ==========================================
@@ -317,13 +318,15 @@ async def send_message(
             detail=str(error)
         )
 
-    # Only a NEW message is broadcast; a retry of a stored one is not.
+    # Only a NEW message is counted and broadcast; a retry of a stored
+    # one is not.
     if result["created"]:
+        stats.record_message("http", len(request.content.strip().encode("utf-8")))
+
         await manager.broadcast(
             request.room_id,
             {"type": "message", **result["message"]}
         )
-
     return {
         "message": result["message"],
         "created": result["created"]
@@ -350,6 +353,8 @@ def retrieve_messages(
             status_code=403,
             detail="You are not a member of this room."
         )
+
+    stats.record_http_poll(user_id)
 
     messages = get_messages(
         room_id=room_id,

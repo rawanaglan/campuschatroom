@@ -7,6 +7,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from server.manager import manager
 from server.common import decode_access_token
 from server.db import get_user_by_id, get_rooms, save_message
+from server.stats import stats
 
 
 router = APIRouter()
@@ -45,6 +46,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
 
     # Register the connection
     await manager.connect(websocket, room_id)
+    stats.ws_connected(user_id)
 
     try:
         while True:
@@ -113,6 +115,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
 
             # Broadcast only newly created messages
             if result["created"]:
+                stats.record_message("ws", len(content.encode("utf-8")))
                 await manager.broadcast(room_id, {
                     "type": "message",
                     **message,
@@ -124,3 +127,4 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
 
     finally:
         manager.disconnect(websocket, room_id)
+        stats.ws_disconnected(user_id)

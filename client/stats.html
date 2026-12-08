@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Chat Room - Live Server Stats</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #e0e7ff 0%, #f1f5f9 45%, #f8fafc 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+
+    @keyframes valuePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.08); color: #1d4ed8; }
+      100% { transform: scale(1); }
+    }
+
+    .topbar {
+      background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: #ffffff;
+      padding: 22px 24px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .crest {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: #bfdbfe;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      animation: pulseRing 2s infinite;
+    }
+
+    .dot.offline {
+      background: #f87171;
+      animation: none;
+    }
+
+    .layout {
+      max-width: 1120px;
+      margin: 26px auto;
+      padding: 0 20px 32px;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stats-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      animation: fadeUp 0.45s ease both;
+    }
+
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+    .card:nth-child(5) { animation-delay: 0.2s; }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 24px rgba(30, 58, 138, 0.1);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+    }
+
+    .card.green::before { background: linear-gradient(90deg, #059669, #34d399); }
+    .card.gold::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .card.indigo::before { background: linear-gradient(90deg, #4f46e5, #818cf8); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+    }
+
+    .icon-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .card.green .icon-badge { background: #ecfdf5; color: #059669; }
+    .card.gold .icon-badge { background: #fffbeb; color: #d97706; }
+    .card.indigo .icon-badge { background: #eef2ff; color: #4f46e5; }
+
+    .value {
+      font-size: 30px;
+      font-weight: 800;
+      color: #0f172a;
+      display: inline-block;
+    }
+
+    .value.pop {
+      animation: valuePop 0.35s ease;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    .split-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      animation: fadeUp 0.55s ease both;
+    }
+
+    .split-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-ws {
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      width: 50%;
+      transition: width 0.45s ease;
+    }
+
+    .bar-http {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      width: 50%;
+      transition: width 0.45s ease;
+    }
+
+    .split-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .qr-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .qr-panel h2 {
+      font-size: 18px;
+      color: #1e3a8a;
+      margin-bottom: 6px;
+    }
+
+    .qr-panel p {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .qr-frame {
+      display: inline-block;
+      padding: 14px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 2px solid #dbeafe;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1);
+      transition: transform 0.25s ease;
+    }
+
+    .qr-frame:hover {
+      transform: scale(1.03);
+    }
+
+    .qr-frame img {
+      width: 190px;
+      height: 190px;
+      display: block;
+    }
+
+    .url-box {
+      margin-top: 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .url-text {
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e40af;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: #1e40af;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="crest">CC</div>
+        <div>
+          <h1>Campus Chat Room - Live Server Stats</h1>
+          <p>CSEN 503 &bull; Campus Network &amp; Protocol Monitor</p>
+        </div>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="dot"></span>
+        <span id="status">Live (refreshing every 1s)</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stats-col">
+      <section class="grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="label">Active Connections</span>
+            <span class="icon-badge">&#128268;</span>
+          </div>
+          <div class="value" id="active-connections">0</div>
+          <div class="sub" id="conn-detail">WS: 0 | HTTP: 0</div>
+        </div>
+
+        <div class="card green">
+          <div class="card-head">
+            <span class="label">Active Users</span>
+            <span class="icon-badge">&#128101;</span>
+          </div>
+          <div class="value" id="active-users">0</div>
+          <div class="sub" id="peak">Peak: 0</div>
+        </div>
+
+        <div class="card gold">
+          <div class="card-head">
+            <span class="label">Total Messages</span>
+            <span class="icon-badge">&#128172;</span>
+          </div>
+          <div class="value" id="total-messages">0</div>
+          <div class="sub" id="msg-detail">WS: 0 | HTTP: 0</div>
+        </div>
+
+        <div class="card indigo">
+          <div class="card-head">
+            <span class="label">Throughput (10s)</span>
+            <span class="icon-badge">&#9889;</span>
+          </div>
+          <div class="value" id="msg-rate">0.00 msg/s</div>
+          <div class="sub" id="byte-rate">0.00 B/s | Total: 0 B</div>
+        </div>
+
+        <div class="card green">
+          <div class="card-head">
+            <span class="label">Server Uptime</span>
+            <span class="icon-badge">&#9201;</span>
+          </div>
+          <div class="value" id="uptime">0s</div>
+          <div class="sub">TCP Port 8000</div>
+        </div>
+      </section>
+
+      <section class="split-card">
+        <div class="split-head">
+          <span>Protocol Traffic Split</span>
+          <span id="split-pct">WS 0% / HTTP 0%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-ws" id="bar-ws" style="width: 50%"></div>
+          <div class="bar-http" id="bar-http" style="width: 50%"></div>
+        </div>
+        <div class="split-legend">
+          <span>&#9632; WebSocket (Push)</span>
+          <span>&#9632; HTTP REST (500ms Poll)</span>
+        </div>
+      </section>
+    </div>
+
+    <aside class="qr-panel">
+      <h2>Join Campus Chat</h2>
+      <p>Connect your phone to the same Wi-Fi or hotspot, then scan the QR code below:</p>
+      <div class="qr-frame">
+        <img src="/api/qr.svg" alt="Campus Chat Join QR Code" />
+      </div>
+      <div class="url-box">
+        <span class="url-text" id="server-url">Loading...</span>
+        <button class="copy-btn" id="copy-btn" onclick="copyUrl()">Copy</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    function formatTime(sec) {
+      const s = Math.floor(sec);
+      const m = Math.floor(s / 60);
+      const h = Math.floor(m / 60);
+      if (h > 0) return `${h}h ${m % 60}m ${s % 60}s`;
+      if (m > 0) return `${m}m ${s % 60}s`;
+      return `${s}s`;
+    }
+
+    function setMetric(id, text) {
+      const el = document.getElementById(id);
+      if (el.textContent !== String(text)) {
+        el.textContent = text;
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+      }
+    }
+
+    function copyUrl() {
+      const url = document.getElementById('server-url').textContent;
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      });
+    }
+
+    async function loadStats() {
+      const dot = document.getElementById('dot');
+      const status = document.getElementById('status');
+      try {
+        const res = await fetch('/api/stats', { cache: 'no-store' });
+        const data = await res.json();
+
+        setMetric('active-connections', data.active_connections);
+        document.getElementById('conn-detail').textContent =
+          `WS: ${data.active_ws_connections} | HTTP: ${data.active_http_pollers}`;
+        setMetric('active-users', data.active_users);
+        document.getElementById('peak').textContent = `Peak: ${data.peak_connections}`;
+        setMetric('total-messages', data.total_messages);
+        document.getElementById('msg-detail').textContent =
+          `WS: ${data.ws_messages} | HTTP: ${data.http_messages}`;
+        setMetric('msg-rate', `${Number(data.throughput_msgs_per_sec).toFixed(2)} msg/s`);
+        document.getElementById('byte-rate').textContent =
+          `${Number(data.throughput_bytes_per_sec).toFixed(2)} B/s | Total: ${data.total_bytes} B`;
+        document.getElementById('uptime').textContent = formatTime(data.uptime_seconds);
+        document.getElementById('server-url').textContent = data.server_url;
+
+        const total = data.ws_messages + data.http_messages;
+        if (total > 0) {
+          const wsPct = Math.round((data.ws_messages / total) * 100);
+          const httpPct = 100 - wsPct;
+          document.getElementById('bar-ws').style.width = `${wsPct}%`;
+          document.getElementById('bar-http').style.width = `${httpPct}%`;
+          document.getElementById('split-pct').textContent = `WS ${wsPct}% / HTTP ${httpPct}%`;
+        }
+
+        dot.classList.remove('offline');
+        status.textContent = 'Live (refreshing every 1s)';
+      } catch (e) {
+        dot.classList.add('offline');
+        status.textContent = 'Server disconnected';
+      }
+    }
+
+    loadStats();
+    setInterval(loadStats, 1000);
+  </script>
+</body>
+</html>
