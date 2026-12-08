@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from server.db import init_db
 from server.ws_api import router as ws_router
 from server.rest_api import router as rest_router
-from server.stats import router as stats_router, get_server_url
+from server.stats import router as stats_router, get_server_url, get_all_lan_ips
 
 
 @asynccontextmanager
@@ -16,6 +16,8 @@ async def lifespan(app: FastAPI):
     server_url = get_server_url()
     print(f"Campus Chat Room LAN URL: {server_url}")
     print(f"Live Stats Dashboard: {server_url}stats")
+    for ip in get_all_lan_ips():
+        print(f"Available Adapter URL: http://{ip}:8000/")
     yield
 
 
