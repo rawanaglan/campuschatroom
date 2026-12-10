@@ -20,16 +20,18 @@ Arabic text, and special characters.
 
 ### Endpoints
 
-- POST /api/register - Register a new user.
-- POST /api/login - Authenticate and receive an access token.
-- GET /api/users - List registered users.
-- GET /api/rooms - List the authenticated user's rooms.
-- POST /api/groups - Create a group room.
-- POST /api/messages - Send a message.
-- GET /api/messages - Retrieve message history.
-- GET /api/stats - Retrieve live server metrics.
-- GET /stats - Live statistics dashboard.
-- GET /api/qr.svg - QR code for the server LAN URL.
+- `POST /api/register` - Register a new user (`username`, `password`).
+- `POST /api/login` - Authenticate and receive `{ access_token, user }`.
+- `GET /api/users` - List registered users.
+- `GET /api/rooms` - List rooms the authenticated user belongs to.
+- `POST /api/dm` - Create or return a private room (`{ username }`).
+- `POST /api/rooms` - Create a group room (`{ room_name, members }`).
+- `POST /api/messages` - Send a message.
+- `GET /api/messages` - Retrieve message history and missed messages.
+- `GET /health` - Server health check.
+- `GET /api/stats` - Retrieve live server metrics in JSON format.
+- `GET /stats` - Live statistics dashboard.
+- `GET /api/qr.svg` - QR code for the server LAN URL.
 
 ### Message Format
 
@@ -41,6 +43,10 @@ Arabic text, and special characters.
 }
 ```
 
+- client_id: Client-generated unique message identifier.
+- room_id: Integer identifying the destination room.
+- content: Message text.
+
 ### Polling and Synchronization
 
 GET /api/messages?room_id={id}&last_seen={cursor}&limit={n}
@@ -49,6 +55,9 @@ The client polls every 500 ms to retrieve new messages.
 
 The last_seen cursor identifies the latest received
 database message ID.
+
+The limit parameter controls the number of messages
+returned.
 
 ### Rules
 
@@ -149,7 +158,7 @@ Unauthorized connections are rejected.
 ```
 
 Presence events report the number of unique connected
-users in a room.
+WebSocket users in a room.
 
 Multiple connections belonging to the same user are
 counted as one online user.

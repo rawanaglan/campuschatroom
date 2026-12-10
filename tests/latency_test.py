@@ -3,6 +3,7 @@ import json
 import math
 import os
 from pathlib import Path
+import random
 import statistics
 import tempfile
 import threading
@@ -133,6 +134,11 @@ async def benchmark_ws(room_id, tokens, count):
 
 async def benchmark_http(room_id, sender_tok, recv_tok, count):
     latencies = []
+    sent_times = {}
+    stop_polling = asyncio.Event()
+    all_received = asyncio.Event()
+    rng = random.Random(42)
+
     async with httpx.AsyncClient(base_url=BASE_URL, timeout=10.0) as client:
         sh = {"Authorization": f"Bearer {sender_tok}"}
         rh = {"Authorization": f"Bearer {recv_tok}"}
@@ -142,29 +148,44 @@ async def benchmark_http(room_id, sender_tok, recv_tok, count):
         old = r0.json()["messages"]
         last_seen = old[-1]["id"] if old else 0
 
-        for i in range(count):
-            cid = f"http-{uuid.uuid4()}"
-            t0 = time.perf_counter()
-            post = await client.post(
-                "/api/messages",
-                json={"client_id": cid, "room_id": room_id, "content": f"http {i}"},
-                headers=sh,
-            )
-            post.raise_for_status()
-
-            while True:
-                await asyncio.sleep(POLL_SECONDS)
+        async def background_poller():
+            nonlocal last_seen
+            while not stop_polling.is_set():
                 poll = await client.get(
                     f"/api/messages?room_id={room_id}&last_seen={last_seen}&limit=100",
                     headers=rh,
                 )
                 poll.raise_for_status()
+                t_recv = time.perf_counter()
                 msgs = poll.json()["messages"]
                 if msgs:
                     last_seen = msgs[-1]["id"]
-                if any(m.get("client_id") == cid for m in msgs):
-                    latencies.append((time.perf_counter() - t0) * 1000.0)
+                for m in msgs:
+                    cid = m.get("client_id")
+                    if cid in sent_times:
+                        t_send = sent_times.pop(cid)
+                        latencies.append((t_recv - t_send) * 1000.0)
+                if len(latencies) >= count:
+                    all_received.set()
                     break
+                await asyncio.sleep(POLL_SECONDS)
+
+        poller_task = asyncio.create_task(background_poller())
+        try:
+            for i in range(count):
+                await asyncio.sleep(rng.uniform(0.08, 0.42))
+                cid = f"http-{uuid.uuid4()}"
+                sent_times[cid] = time.perf_counter()
+                post = await client.post(
+                    "/api/messages",
+                    json={"client_id": cid, "room_id": room_id, "content": f"http {i}"},
+                    headers=sh,
+                )
+                post.raise_for_status()
+            await asyncio.wait_for(all_received.wait(), timeout=20.0)
+        finally:
+            stop_polling.set()
+            await poller_task
 
     return latencies
 
@@ -190,6 +211,10 @@ async def main():
             ws10 = await benchmark_ws(r10, toks[:10], NUM_MESSAGES)
             ws20 = await benchmark_ws(r20, toks[:20], NUM_MESSAGES)
 
+            # Separate runs for Private (2 members) vs Group (5 members)
+            ws_private = await test_ws(r2, toks[:2], NUM_MESSAGES)
+            ws_group = await test_ws(r5, toks[:5], NUM_MESSAGES)
+
             results = {
                 "config": {
                     "samples_per_scenario": NUM_MESSAGES,
@@ -207,8 +232,8 @@ async def main():
                     "20_clients": summarize(ws20),
                 },
                 "chat_type_ws": {
-                    "private_2_members": summarize(ws2),
-                    "group_5_members": summarize(ws5),
+                    "private_2_members": summarize(ws_private),
+                    "group_5_members": summarize(ws_group),
                 },
                 "raw_latencies_ms": {
                     "ws_2_clients": [round(x, 3) for x in ws2],
@@ -216,6 +241,8 @@ async def main():
                     "ws_5_clients": [round(x, 3) for x in ws5],
                     "ws_10_clients": [round(x, 3) for x in ws10],
                     "ws_20_clients": [round(x, 3) for x in ws20],
+                    "ws_private_2_members": [round(x, 3) for x in ws_private],
+                    "ws_group_5_members": [round(x, 3) for x in ws_group],
                 },
             }
             save_results(results)

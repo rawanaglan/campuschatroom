@@ -13,13 +13,13 @@
 ## 3. Performance Evaluation (`tests/latency_test.py`, `bench/summary.md`)
 - **Methodology:** 20 messages per scenario over localhost TCP using a clean SQLite DB; recorded mean, median, p95, and max end-to-end delivery latency.
 - **Metric 1 — Protocol Comparison (HTTP 500 ms Polling vs. WebSocket, 2 clients):**
-  - WebSocket: `5.75 ms` mean, `5.77 ms` median, `6.24 ms` p95, `6.24 ms` max.
-  - HTTP Polling (500 ms): `519.47 ms` mean, `519.13 ms` median, `525.46 ms` p95, `528.70 ms` max.
-  - **Explanation:** WebSocket pushes frames immediately over an open TCP socket, whereas HTTP polling waits up to the 500 ms poll interval plus HTTP request/response overhead.
+  - WebSocket: `5.64 ms` mean, `5.60 ms` median, `6.11 ms` p95, `6.20 ms` max.
+  - HTTP Polling (500 ms): `258.05 ms` mean, `228.42 ms` median, `516.87 ms` p95, `517.44 ms` max.
+  - **Explanation:** WebSocket pushes frames immediately over an open TCP socket, whereas a 500 ms fixed-interval HTTP poller averages ~half the polling interval (~250 ms) plus request/response overhead.
 - **Metric 2 — Scalability (WebSocket across 2, 5, 10, 20 clients):**
-  - 2 clients: `5.75 ms` mean | 5 clients: `6.28 ms` mean | 10 clients: `6.33 ms` mean | 20 clients: `7.63 ms` mean (`10.56 ms` max).
-  - **Explanation:** Concurrent `asyncio.gather` broadcasting keeps mean latency under `8 ms` even at 20 clients with minimal fan-out overhead.
+  - 2 clients: `5.64 ms` mean | 5 clients: `6.07 ms` mean | 10 clients: `6.44 ms` mean | 20 clients: `6.80 ms` mean (`9.09 ms` max).
+  - **Explanation:** Concurrent `asyncio.gather` broadcasting keeps mean latency under `7 ms` even at 20 clients with minimal fan-out overhead.
 - **Metric 3 — Chat Type (Private 2-member vs. Group 5-member over WebSocket):**
-  - Private (2 members): `5.75 ms` mean (`6.24 ms` max).
-  - Group (5 members): `6.28 ms` mean (`9.43 ms` max).
-  - **Explanation:** Group chat fans out to 4 receivers instead of 1, adding ~`0.5 ms` average overhead while maintaining sub-10 ms delivery.
+  - Private (2 members): `5.23 ms` mean (`6.36 ms` max).
+  - Group (5 members): `5.50 ms` mean (`6.31 ms` max).
+  - **Explanation:** Group chat fans out to 4 receivers instead of 1, adding ~`0.27 ms` average overhead while maintaining sub-7 ms delivery.

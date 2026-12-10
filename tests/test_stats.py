@@ -17,22 +17,25 @@ def test_stats_tracking():
 
     snap = s.snapshot()
     assert snap["active_ws_connections"] == 3
+    assert snap["active_ws_users"] == 2
     assert snap["active_http_pollers"] == 1
     assert snap["active_users"] == 3
-    assert snap["active_connections"] == 4
-    assert snap["peak_connections"] == 4
+    assert snap["active_connections"] == 3
+    assert snap["peak_connections"] == 3
     assert snap["total_messages"] == 2
     assert snap["ws_messages"] == 1
     assert snap["http_messages"] == 1
     assert snap["total_bytes"] == 30
 
+    # Closing one of user 1's two sockets should keep active_connections at 3
     s.ws_disconnected(1)
     assert s.snapshot()["active_ws_connections"] == 2
-    assert s.snapshot()["active_users"] == 3
+    assert s.snapshot()["active_connections"] == 3
 
+    # Closing user 1's last socket drops active_connections by 1
     s.ws_disconnected(1)
     assert s.snapshot()["active_ws_connections"] == 1
-    assert s.snapshot()["active_users"] == 2
+    assert s.snapshot()["active_connections"] == 2
 
 
 def test_stats_endpoints():

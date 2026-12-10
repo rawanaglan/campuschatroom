@@ -34,10 +34,16 @@ campuschatroom/
 │   ├── test_manager.py
 │   ├── test_websocket.py
 │   ├── test_reliability.py
+│   ├── test_stats.py
+│   ├── test_cross_protocol.py
+│   ├── test_integration_checks.py
 │   └── latency_test.py  # HTTP vs WS, scalability (2/5/10/20), private vs group benchmarks
 ├── bench/               # Raw benchmark JSON and summary tables
 ├── docs/
-│   └── protocol.md      # Shared communication protocol specification
+│   ├── CSEN503_Design_Report.pdf  # Final 2-page design & evaluation report
+│   ├── protocol.md                # Shared communication protocol specification
+│   ├── report.md                  # Markdown source for the design report
+│   └── student4_report.md
 └── requirements.txt
 ```
 
@@ -64,7 +70,7 @@ campuschatroom/
 
 ```powershell
 # Unit tests
-python -m pytest tests/test_db.py tests/test_rest_api.py tests/test_manager.py
+python -m pytest tests/test_db.py tests/test_manager.py tests/test_stats.py tests/test_cross_protocol.py tests/test_integration_checks.py
 
 # Performance benchmarks (writes bench/results.json and bench/summary.md)
 python -m tests.latency_test
