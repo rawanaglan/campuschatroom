@@ -212,8 +212,8 @@ async def main():
             ws20 = await benchmark_ws(r20, toks[:20], NUM_MESSAGES)
 
             # Separate runs for Private (2 members) vs Group (5 members)
-            ws_private = await test_ws(r2, toks[:2], NUM_MESSAGES)
-            ws_group = await test_ws(r5, toks[:5], NUM_MESSAGES)
+            ws_private = await benchmark_ws(r2, toks[:2], NUM_MESSAGES)
+            ws_group = await benchmark_ws(r5, toks[:5], NUM_MESSAGES)
 
             results = {
                 "config": {
