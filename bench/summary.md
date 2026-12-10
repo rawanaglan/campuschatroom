@@ -8,21 +8,21 @@
 
 | Protocol | Samples | Mean (ms) | Median (ms) | p95 (ms) | Max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| websocket | 20 | 5.75 | 5.77 | 6.24 | 6.24 |
-| http_polling_500ms | 20 | 519.47 | 519.13 | 525.46 | 528.7 |
+| websocket | 20 | 15.99 | 15.92 | 17.56 | 18.22 |
+| http_polling_500ms | 20 | 565.48 | 565.92 | 595.25 | 596.74 |
 
 ## 2. Scalability (WebSocket)
 
 | Clients | Samples | Mean (ms) | Median (ms) | p95 (ms) | Max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 2_clients | 20 | 5.75 | 5.77 | 6.24 | 6.24 |
-| 5_clients | 80 | 6.28 | 6.01 | 7.76 | 9.43 |
-| 10_clients | 180 | 6.33 | 6.35 | 7.18 | 7.59 |
-| 20_clients | 380 | 7.63 | 7.65 | 9.28 | 10.56 |
+| 2_clients | 20 | 15.99 | 15.92 | 17.56 | 18.22 |
+| 5_clients | 80 | 33.71 | 34.29 | 40.22 | 42.16 |
+| 10_clients | 180 | 33.94 | 33.26 | 41.34 | 48.72 |
+| 20_clients | 380 | 43.41 | 43.46 | 57.94 | 61.92 |
 
 ## 3. Private Chat vs. Group Chat (WebSocket)
 
 | Chat Type | Samples | Mean (ms) | Median (ms) | p95 (ms) | Max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| private_2_members | 20 | 5.75 | 5.77 | 6.24 | 6.24 |
-| group_5_members | 80 | 6.28 | 6.01 | 7.76 | 9.43 |
+| private_2_members | 20 | 15.99 | 15.92 | 17.56 | 18.22 |
+| group_5_members | 80 | 33.71 | 34.29 | 40.22 | 42.16 |

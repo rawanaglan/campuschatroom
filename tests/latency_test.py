@@ -94,7 +94,7 @@ def make_room(name, member_ids):
     return rid
 
 
-async def test_ws(room_id, tokens, count):
+async def benchmark_ws(room_id, tokens, count):
     latencies = []
     sockets = [await websockets.connect(f"{WS_URL}/ws/{room_id}?token={t}") for t in tokens]
     try:
@@ -131,7 +131,7 @@ async def test_ws(room_id, tokens, count):
     return latencies
 
 
-async def test_http(room_id, sender_tok, recv_tok, count):
+async def benchmark_http(room_id, sender_tok, recv_tok, count):
     latencies = []
     async with httpx.AsyncClient(base_url=BASE_URL, timeout=10.0) as client:
         sh = {"Authorization": f"Bearer {sender_tok}"}
@@ -184,11 +184,11 @@ async def main():
             r10 = make_room("Scale 10 Bench", ids[:10])
             r20 = make_room("Scale 20 Bench", ids[:20])
 
-            ws2 = await test_ws(r2, toks[:2], NUM_MESSAGES)
-            http2 = await test_http(r2, toks[0], toks[1], NUM_MESSAGES)
-            ws5 = await test_ws(r5, toks[:5], NUM_MESSAGES)
-            ws10 = await test_ws(r10, toks[:10], NUM_MESSAGES)
-            ws20 = await test_ws(r20, toks[:20], NUM_MESSAGES)
+            ws2 = await benchmark_ws(r2, toks[:2], NUM_MESSAGES)
+            http2 = await benchmark_http(r2, toks[0], toks[1], NUM_MESSAGES)
+            ws5 = await benchmark_ws(r5, toks[:5], NUM_MESSAGES)
+            ws10 = await benchmark_ws(r10, toks[:10], NUM_MESSAGES)
+            ws20 = await benchmark_ws(r20, toks[:20], NUM_MESSAGES)
 
             results = {
                 "config": {
