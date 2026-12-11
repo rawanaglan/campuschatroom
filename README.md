@@ -38,8 +38,6 @@ campuschatroom/
 ├── docs/
 │   ├── Campus_Chat_Room_Final_Report.pdf
 │   ├── protocol.md
-│   ├── report.md
-│   └── student4_report.md
 ├── pytest.ini
 ├── README.md
 └── requirements.txt
