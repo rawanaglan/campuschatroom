@@ -266,6 +266,8 @@ body {
   font-weight: 500;
 }
 #mode { margin-left: auto; }
+#chat header #mode { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }  /* tap to switch protocol */
+#online-count:empty { display: none; }
 
 /* Message area */
 #messages {
