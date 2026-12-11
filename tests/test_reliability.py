@@ -26,8 +26,17 @@ def login(username):
 
 
 async def receive(ws):
-    return json.loads(
-        await asyncio.wait_for(ws.recv(), timeout=5)
+    async def receive_non_presence():
+        while True:
+            event = json.loads(await ws.recv())
+
+            if event.get("type") == "presence":
+                continue
+
+            return event
+
+    return await asyncio.wait_for(
+        receive_non_presence(), timeout=5
     )
 
 

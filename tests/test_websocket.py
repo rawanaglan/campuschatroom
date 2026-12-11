@@ -24,6 +24,22 @@ def login(username):
     return response.json()["access_token"]
 
 
+async def receive(ws):
+
+    async def receive_non_presence():
+        while True:
+            event = json.loads(await ws.recv())
+
+            if event.get("type") == "presence":
+                continue
+
+            return event
+
+    return await asyncio.wait_for(
+        receive_non_presence(), timeout=5
+    )
+
+
 async def check_websocket():
 
     token1 = login("wstest01")
@@ -51,22 +67,15 @@ async def check_websocket():
 
             print("User 1 sent a message.")
 
-            ack = json.loads(
-                await asyncio.wait_for(ws1.recv(), timeout=5)
-            )
+            ack = await receive(ws1)
 
             assert ack["type"] == "ack"
             assert ack["client_id"] == client_id
 
             print("Acknowledgment received.")
 
-            message1 = json.loads(
-                await asyncio.wait_for(ws1.recv(), timeout=5)
-            )
-
-            message2 = json.loads(
-                await asyncio.wait_for(ws2.recv(), timeout=5)
-            )
+            message1 = await receive(ws1)
+            message2 = await receive(ws2)
 
             assert message1["type"] == "message"
             assert message2["type"] == "message"

@@ -79,8 +79,18 @@ async function loadRooms() {
   const res = await api('/api/rooms');
   for (const room of res.rooms) {
     state.rooms[room.room_id] ||= { name: room.room_name, messages: [], lastSeen: 0, unread: 0 };
+    if (room.online != null) state.rooms[room.room_id].online = room.online; // members online now (if the server sends it)
   }
   renderRoomList();
+  renderOnline();
+}
+
+// ---------- Online count of the open chat ----------
+// The server counts members with an open WebSocket or who polled in the last 5 s.
+function renderOnline() {
+  const room = state.rooms[state.current];
+  const box = $('#online-count');
+  box.textContent = room && room.online != null ? `🟢 ${room.online} online` : '';
 }
 
 function renderRoomList() {
@@ -109,6 +119,7 @@ function openRoom(roomId) {
   renderRoomList();
   renderMessages();                             // show this chat's messages
   renderTyping();
+  renderOnline();
 }
 $('#back').addEventListener('click', () => document.body.classList.remove('in-chat'));
 
@@ -146,7 +157,7 @@ function receive(msg) {
   room.messages.push(msg);
   if (msg.room_id === state.current) {
     renderMessages();
-  } else {
+  } else if (msg.sender !== state.me) {       // my own message (sent from another device) is not "unread"
     room.unread++;                            // another chat: show a badge instead
     renderRoomList();
   }
@@ -347,14 +358,18 @@ function setStatus(online) {
 const sockets = {};      // room_id -> WebSocket
 let wsOn = false;        // true while WebSocket mode is running
 let wsTimer = null;
+const RETRY_DELAYS = [1000, 2000, 4000, 5000];   // wait longer after each failed try, at most 5 s
+const retries = {};      // room_id -> failed tries in a row
+const retryTimers = {};  // room_id -> the waiting reconnect timer (so only one retry is planned at a time)
 
 function connectRoom(roomId) {
-  if (!wsOn || sockets[roomId]) return;             // already connected (or connecting)
+  if (!wsOn || sockets[roomId] || retryTimers[roomId]) return; // connected, connecting, or a retry is already planned
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${scheme}://${location.host}/ws/${roomId}?token=${encodeURIComponent(state.token)}`);
   sockets[roomId] = ws;
 
   ws.onopen = async () => {
+    retries[roomId] = 0;                            // connected: next drop starts again at 1 s
     updateWsStatus();
     try { await syncRoom(roomId); } catch {}        // catch up on anything missed while disconnected
     flushOutbox();                                  // resend my unconfirmed messages
@@ -369,6 +384,9 @@ function connectRoom(roomId) {
       removeFromOutbox(data.client_id);             // stored on the server: stop resending
       if (!state.seen.has(data.id)) syncRoom(roomId).catch(() => {}); // fetch it if no broadcast came
       if (roomId === state.current) renderMessages();
+    } else if (data.type === 'presence') {
+      if (state.rooms[data.room_id]) state.rooms[data.room_id].online = data.online;
+      renderOnline();
     } else if (data.type === 'typing') {
       if (data.sender !== state.me) showTyping(roomId, data.sender);
     } else if (data.type === 'error') {
@@ -380,7 +398,14 @@ function connectRoom(roomId) {
     if (sockets[roomId] === ws) delete sockets[roomId];
     updateWsStatus();
     if (event.code === 1008) return;                // not allowed: retrying will not help
-    if (wsOn) setTimeout(() => connectRoom(roomId), 1000); // auto-reconnect after 1 s
+    if (!wsOn) return;
+    const tries = retries[roomId] || 0;
+    const delay = RETRY_DELAYS[Math.min(tries, RETRY_DELAYS.length - 1)]; // 1, 2, 4, 5, 5... s
+    retries[roomId] = tries + 1;
+    retryTimers[roomId] = setTimeout(() => {        // auto-reconnect
+      delete retryTimers[roomId];
+      connectRoom(roomId);
+    }, delay);
   };
 }
 
@@ -414,6 +439,8 @@ function stopWebSocket() {
   clearInterval(wsTimer);
   for (const ws of Object.values(sockets)) ws.close();
   for (const id of Object.keys(sockets)) delete sockets[id];
+  for (const id of Object.keys(retries)) delete retries[id];
+  for (const id of Object.keys(retryTimers)) { clearTimeout(retryTimers[id]); delete retryTimers[id]; }
 }
 
 // ---------- Mode: choose the protocol ----------
@@ -426,6 +453,10 @@ function setMode(mode) {
   if (mode === 'ws') startWebSocket();
   else startPolling();
 }
+
+// Tap the mode button in the chat header to switch protocol without logging out.
+// Sync + outbox resend run in the new mode, so nothing is lost or repeated.
+$('#mode').addEventListener('click', () => setMode(state.mode === 'ws' ? 'http' : 'ws'));
 
 // Phone came back online: reconnect straight away instead of waiting.
 window.addEventListener('online', () => { if (state.token) setMode(state.mode); });

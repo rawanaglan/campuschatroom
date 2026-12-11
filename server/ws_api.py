@@ -44,16 +44,24 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
         await websocket.close(code=1008)
         return
 
-    # Register the connection
-    await manager.connect(websocket, room_id)
+    # Register the connection and update statistics
+    await manager.connect(websocket, room_id, user_id)
     stats.ws_connected(user_id)
 
     try:
+        await manager.broadcast_presence(room_id)
+
         while True:
+
+            if not manager.is_connected(websocket, room_id):
+                break
 
             # Receive and validate JSON
             try:
                 data = await websocket.receive_json()
+
+                if not manager.is_connected(websocket, room_id):
+                    break
 
             except (json.JSONDecodeError, UnicodeDecodeError):
                 await manager.send_personal_message(websocket, {
@@ -69,6 +77,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
                 })
                 continue
 
+            # Forward typing events without storing them
             if data.get("type") == "typing":
                 await manager.broadcast(room_id, {
                     "type": "typing",
@@ -114,12 +123,19 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
 
             message = result["message"]
 
-            # Confirm successful storage
-            await manager.send_personal_message(websocket, {
-                "type": "ack",
-                "client_id": client_id,
-                "id": message["id"]
-            })
+            # A failed ACK must not prevent message delivery
+            try:
+                await manager.send_personal_message(websocket, {
+                    "type": "ack",
+                    "client_id": client_id,
+                    "id": message["id"]
+                })
+
+            except Exception:
+                await manager.close_connection(
+                    websocket, room_id
+                )
+                await manager.broadcast_presence(room_id)
 
             # Broadcast only newly created messages
             if result["created"]:
@@ -136,3 +152,4 @@ async def websocket_endpoint(websocket: WebSocket, room_id: int):
     finally:
         manager.disconnect(websocket, room_id)
         stats.ws_disconnected(user_id)
+        await manager.broadcast_presence(room_id)

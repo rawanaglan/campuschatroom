@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -26,11 +27,14 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+
+# Register API, WebSocket and statistics routes
 app.include_router(ws_router)
 app.include_router(rest_router)
 app.include_router(stats_router)
 
 
+# Server health endpoint
 @app.get("/health")
 def health():
     return {
@@ -39,16 +43,18 @@ def health():
     }
 
 
-# Serve the web client (index.html, app.js, style.css, stats.html) from the
-# same origin as the API, so phones only need to open http://<laptop-ip>:8000
-# and the page's relative /api and /ws URLs reach this server.
-#
-# This mount must stay LAST: it matches every path, so the API, WebSocket and
-# /stats routes registered above must be tried first.
-CLIENT_DIR = Path(__file__).resolve().parent.parent / "client"
+# Locate the frontend directory
+BASE_DIR = Path(__file__).resolve().parent.parent
+CLIENT_DIR = BASE_DIR / "client"
 
-app.mount(
-    "/",
-    StaticFiles(directory=CLIENT_DIR, html=True),
-    name="client"
-)
+
+# Mount the frontend last to preserve API routing
+if CLIENT_DIR.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(
+            directory=str(CLIENT_DIR),
+            html=True
+        ),
+        name="client"
+    )
